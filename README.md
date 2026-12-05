@@ -27,20 +27,20 @@ The project provisions two Ubuntu virtual machines, configures Docker Swarm, dep
 
 ```text
 devops-automation-lab/
+├── .gitignore
 ├── README.md
 └── vagrant/
     ├── Vagrantfile
-    ├── ansible/
-    │   ├── inventory.ini
-    │   ├── group_vars/
-    │   │   └── docker_nodes.yml
-    │   ├── site.yml
-    │   └── playbooks/
-    │       ├── install-docker.yml
-    │       ├── setup-swarm.yml
-    │       ├── deploy-nginx.yml
-    │       └── verify-deployment.yml
-    └── nginx-unprivileged.tar
+    └── ansible/
+        ├── inventory.ini
+        ├── group_vars/
+        │   └── docker_nodes.yml
+        ├── site.yml
+        └── playbooks/
+            ├── install-docker.yml
+            ├── setup-swarm.yml
+            ├── deploy-nginx.yml
+            └── verify-deployment.yml
 ```
 
 ## Automation Workflow
@@ -86,7 +86,7 @@ curl -I http://127.0.0.1:8080/
 
 The desired Nginx replica count is defined in:
 
-`ansible/group_vars/docker_nodes.yml`
+`vagrant/ansible/group_vars/docker_nodes.yml`
 
 Example:
 
@@ -99,6 +99,6 @@ web_replicas: 8
 
 - The lab uses one Swarm Manager and one Worker. It is not a highly available production cluster.
 - The Nginx image is transferred to the Worker using a shared archive to avoid relying on registry access from every node.
-- The deployment currently manages the service existence and replica count.
+- The deployment currently manages service existence and replica count.
 - The verification Playbook checks the desired replica count, running tasks, and HTTP availability.
 - The project is intended for learning and demonstration, not production deployment.
