@@ -1,0 +1,12 @@
+---
+- name: Prepare Docker infrastructure
+  ansible.builtin.import_playbook: playbooks/install-docker.yml
+
+- name: Configure Docker Swarm
+  ansible.builtin.import_playbook: playbooks/setup-swarm.yml
+
+- name: Deploy Nginx service
+  ansible.builtin.import_playbook: playbooks/deploy-nginx.yml
+
+- name: Verify Nginx deployment
+  ansible.builtin.import_playbook: playbooks/verify-deployment.yml

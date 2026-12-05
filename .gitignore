@@ -1,0 +1,15 @@
+# Vagrant local state
+vagrant/.vagrant/
+
+# Docker image archives
+vagrant/*.tar
+
+# Ansible temporary files
+*.retry
+
+# Log files
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

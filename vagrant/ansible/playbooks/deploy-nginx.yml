@@ -1,0 +1,49 @@
+---
+- name: Ensure Nginx image exists on all Docker nodes
+  hosts: docker_nodes
+  become: true
+
+  tasks:
+    - name: Inspect Nginx image
+      ansible.builtin.command:
+        cmd: docker image inspect quay.io/nginx/nginx-unprivileged:latest
+      register: nginx_image_check
+      changed_when: false
+      failed_when: false
+
+    - name: Load Nginx image from shared archive
+      ansible.builtin.command:
+        cmd: docker load -i /vagrant/nginx-unprivileged.tar
+      when: nginx_image_check.rc != 0
+
+
+- name: Deploy Nginx on Docker Swarm
+  hosts: managers
+  become: true
+
+  tasks:
+    - name: Check whether web service already exists
+      ansible.builtin.command:
+        cmd: docker service inspect web
+      register: web_service_check
+      changed_when: false
+      failed_when: false
+
+    - name: Create Nginx service
+      ansible.builtin.command:
+        cmd: docker service create --name web --replicas {{ web_replicas }} --publish published=8080,target=8080 quay.io/nginx/nginx-unprivileged:latest
+      when: web_service_check.rc != 0
+
+    - name: Get current replica count
+      ansible.builtin.command:
+        cmd: docker service inspect --format '{{ "{{" }}.Spec.Mode.Replicated.Replicas{{ "}}" }}' web
+      register: current_web_replicas
+      changed_when: false
+      when: web_service_check.rc == 0
+
+    - name: Update Nginx replica count
+      ansible.builtin.command:
+        cmd: docker service update --replicas {{ web_replicas }} web
+      when:
+        - web_service_check.rc == 0
+        - (current_web_replicas.stdout | int) != (web_replicas | int)

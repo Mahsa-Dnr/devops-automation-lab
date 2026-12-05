@@ -1,0 +1,54 @@
+---
+- name: Initialize Docker Swarm on Manager
+  hosts: managers
+  become: true
+
+  tasks:
+    - name: Check current Swarm state
+      ansible.builtin.command:
+        cmd: docker info --format '{{ "{{" }}.Swarm.LocalNodeState{{ "}}" }}'
+      register: manager_swarm_state
+      changed_when: false
+
+    - name: Validate Manager Swarm state
+      ansible.builtin.assert:
+        that:
+          - manager_swarm_state.stdout in ["active", "inactive"]
+        fail_msg: "Manager has an unexpected Swarm state. Manual investigation is required."
+        success_msg: "Manager Swarm state is valid."
+
+    - name: Initialize Swarm if not active
+      ansible.builtin.command:
+        cmd: docker swarm init --advertise-addr 192.168.56.10
+      when: manager_swarm_state.stdout == "inactive"
+
+    - name: Get worker join token
+      ansible.builtin.command:
+        cmd: docker swarm join-token -q worker
+      register: worker_join_token
+      changed_when: false
+      no_log: true
+
+- name: Join Worker to Docker Swarm
+  hosts: workers
+  become: true
+
+  tasks:
+    - name: Check current Swarm state on Worker
+      ansible.builtin.command:
+        cmd: docker info --format '{{ "{{" }}.Swarm.LocalNodeState{{ "}}" }}'
+      register: worker_swarm_state
+      changed_when: false
+
+    - name: Validate Worker Swarm state
+      ansible.builtin.assert:
+        that:
+          - worker_swarm_state.stdout in ["active", "inactive"]
+        fail_msg: "Worker has an unexpected Swarm state. Manual investigation is required."
+        success_msg: "Worker Swarm state is valid."
+
+    - name: Join Worker to Swarm
+      ansible.builtin.command:
+        cmd: docker swarm join --token {{ hostvars['manager']['worker_join_token']['stdout'] }} 192.168.56.10:2377
+      when: worker_swarm_state.stdout == "inactive"
+      no_log: true

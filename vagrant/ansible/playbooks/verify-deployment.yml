@@ -1,0 +1,36 @@
+---
+- name: Verify Nginx deployment on Docker Swarm
+  hosts: managers
+  become: true
+
+  tasks:
+    - name: Get desired replica count
+      ansible.builtin.command:
+        cmd: docker service inspect --format '{{ "{{" }}.Spec.Mode.Replicated.Replicas{{ "}}" }}' web
+      register: desired_replicas
+      changed_when: false
+
+    - name: Get running replica count
+      ansible.builtin.command:
+        cmd: docker service ps --filter desired-state=running --format '{{ "{{" }}.CurrentState{{ "}}" }}' web
+      register: running_tasks
+      changed_when: false
+
+    - name: Verify replica health
+      ansible.builtin.assert:
+        that:
+          - (desired_replicas.stdout | int) == (web_replicas | int)
+          - (running_tasks.stdout_lines | select('match', '^Running') | list | length) == (web_replicas | int)
+        fail_msg: "Swarm desired or running replica count does not match project configuration."
+        success_msg: "Project configuration matches Swarm desired and running replicas."
+
+    - name: Verify Nginx responds over HTTP
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/
+        method: HEAD
+        status_code: 200
+      register: nginx_http_check
+      retries: 10
+      delay: 3
+      until: nginx_http_check.status == 200
+      changed_when: false
